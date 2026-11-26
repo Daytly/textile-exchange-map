@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Textile Exchange — дерево экранов</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#eef3f7}svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}svg:active{cursor:grabbing}</style><body><script>
+(async()=>{const response=await fetch('tree.svg');if(!response.ok)throw Error('Не удалось загрузить дерево');document.body.insertAdjacentHTML('afterbegin',await response.text());const svg=document.querySelector('svg'),original=svg.viewBox.baseVal;let box={x:original.x,y:original.y,w:original.width,h:original.height};const full={...box},points=new Map();let last=null;
+function paint(){svg.setAttribute('viewBox',`${box.x} ${box.y} ${box.w} ${box.h}`)}
+function local(x,y){return new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse())}
+function zoom(f,x,y){const p=local(x,y),w=Math.max(full.w/40,Math.min(full.w*2,box.w*f)),ratio=w/box.w;box={x:p.x-(p.x-box.x)*ratio,y:p.y-(p.y-box.y)*ratio,w,h:box.h*ratio};paint()}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null});
+svg.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;const old=points.get(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.size===1){const a=local(old.x,old.y),b=local(e.clientX,e.clientY);box.x+=a.x-b.x;box.y+=a.y-b.y;paint()}else{const [a,b]=[...points.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(last)zoom(last/distance,(a.x+b.x)/2,(a.y+b.y)/2);last=distance}});
+for(const event of ['pointerup','pointercancel'])svg.addEventListener(event,e=>{points.delete(e.pointerId);last=null});
+svg.addEventListener('dblclick',()=>{box={...full};paint()});
+})().catch(e=>{document.body.textContent=e.message});
+</script></body></html>
